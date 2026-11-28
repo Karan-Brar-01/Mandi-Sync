@@ -1,36 +1,23 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Mandi-Sync
 
-## Getting Started
+A Next.js/PostGIS market-comparison prototype for ranking nearby agricultural markets by estimated sale revenue minus transport cost. A separate Python pipeline reads Agmarknet data, cleans records, creates Prophet forecasts, and writes to Supabase.
 
-First, run the development server:
+## Implementation
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- `lib/analytics/arbitrage.ts`: nearby-market lookup, forecast preference with latest-observation fallback, transport-cost subtraction, and ranking.
+- `lib/geo/routing.ts`: OpenRouteService road-distance calls.
+- `app/actions/arbitrage.ts`: validated server-action entry point; current commodity choices are Onion, Tomato, and Potato.
+- `data_pipeline/sync_mandi_data.py`: ingestion, cleaning, forecasting, coordinate lookup, and database upserts.
+- `supabase/migrations`: PostgreSQL/PostGIS schema and separate demo seed data.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The variable named `netProfit` is calculated as gross revenue minus transport cost. It does not account for every farming/transaction cost and should be described as a comparison estimate, not guaranteed take-home profit. Forecast accuracy and live data freshness have not been established by a checked-in evaluation.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Local setup
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Use Node.js 20.9+ and npm. Run `npm ci`, copy `.env.example` to `.env.local`, configure a development Supabase database, apply the schema migration, and run `npm run dev`. Apply demo seed data only to a disposable database. The repository does not include a complete local Supabase CLI configuration.
 
-## Learn More
+Web configuration names: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `OPENROUTESERVICE_API_KEY`, and optional `DEFAULT_RADIUS_KM`. Python ingestion separately requires `DATA_GOV_API_KEY`, `SUPABASE_URL`, and `SUPABASE_SERVICE_ROLE_KEY`; install its dependencies from `data_pipeline/requirements.txt`. Elevated ingestion credentials must stay out of the browser.
 
-To learn more about Next.js, take a look at the following resources:
+## Status and checks
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Implemented prototype; no verified deployment URL or automated test suite was found. `npm run lint` and `npm run build` are available, but were not run in this documentation review. No provider calls or database writes were performed. Validate input units, missing prices, routing failures, forecast quality, and stale records before relying on the rankings.
